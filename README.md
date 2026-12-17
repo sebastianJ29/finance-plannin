@@ -1,70 +1,171 @@
 # FLOWSTATE
 
-A local-first personal financial management application. It runs on your own computer, stores your records in a local SQLite database, and presents them in a macOS-inspired interface in your browser.
+A local-first personal finance application. It runs on your own Mac, stores your records in a local SQLite database, and shows them in your web browser.
 
-**Status: early release (0.1.0).** Core workflows work. Many planned features are not built yet. See [PROGRESS.md](PROGRESS.md) and [ROADMAP.md](ROADMAP.md) for exactly what is and is not implemented.
+**Release 0.1.0. Not yet safe for real financial data.** Two critical security defects are open. Read [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (items K1 and K2) before using FLOWSTATE with real records.
 
-## What works today
+## Important: what is not implemented
 
-- **Accounts**: add and edit current, savings, credit card, personal loan, revolving and vehicle finance accounts. Opening balances, optional interest rate and credit limit.
-- **Transactions**: search, filter by account, category and date, paginate, and edit description, merchant, category and notes. Original imported values are kept and shown alongside corrections.
-- **Statement import (CSV)**: upload, review every row, skip any you do not want, then confirm. Nothing is saved before confirmation. Re-importing the same file is refused. Overlapping statements do not create duplicate transactions.
-- **Internal transfer matching**: links equal and opposite movements between your own accounts. Ambiguous matches are left for review.
-- **Dashboard**: available cash, monthly income and spending, total debt, money owed to you, interest paid, a six-month cash-flow chart, spending breakdown, liabilities and insights.
-- **Debt and lending**: a separate borrower ledger for money you lend, repayments, interest and fees, with running balances, a month-end balance chart, and a CSV repayment statement.
+- **FNB PDF statement import is NOT implemented.** The application cannot read PDF bank statements at all. No FNB format has been verified against a real statement.
+- Only CSV statement import exists, and it uses generic column detection. It has not been verified against any bank's real export.
+- Document uploads, payslip analysis, reconciliation, the investigation workspace, persistent AI memory and local AI integration are not implemented.
 
-## What is not included yet
+Full list: [PROGRESS.md](PROGRESS.md) and [ROADMAP.md](ROADMAP.md).
 
-- PDF statement parsing, the document upload centre, receipts, payslips, and document previews.
-- FNB statement parsing. No FNB format has been verified against real statements, so none is claimed.
-- Reconciliation of opening and closing statement balances.
-- The financial investigation workspace.
-- Recurring payment detection and bank fee analysis beyond category totals.
-- The optional local AI (Ollama) integration.
+## What works
 
-## Requirements
+- Accounts: add and edit current, savings, credit card, personal loan, revolving and vehicle finance accounts.
+- Transactions: search, filter, paginate and edit, with the original imported values kept.
+- CSV statement import: preview every row, skip any you do not want, then confirm. Duplicates are detected.
+- Transfers between your own accounts are linked where unambiguous.
+- Dashboard with cash, income, spending, debt, interest, cash flow and insights.
+- Lending ledger for money lent to other people, with repayments and a CSV statement export.
 
-- macOS (Apple Silicon recommended), Python 3.11 or newer, Node.js 20 or newer.
+---
 
-## Install and run
+## Install and run on a Mac (Apple Silicon, M1)
 
-```bash
-./setup.sh     # one-time: creates the Python environment, runs tests, builds the interface
-./start.sh     # starts FLOWSTATE at http://127.0.0.1:8765
-```
+These steps are written for macOS on Apple Silicon. See "Verification status" below for what has and has not been tested.
 
-Open the address in your browser. Your data is stored in `~/FLOWSTATE-Data` by default. Set `FLOWSTATE_DATA_DIR` to change this. Keep the data directory outside the repository.
+### 1. One-time: install the tools
 
-For interface development:
+Open **Terminal** (Applications → Utilities → Terminal).
+
+If Homebrew is not installed, install it. This is the official command from https://brew.sh:
 
 ```bash
-cd backend && .venv/bin/uvicorn app.main:create_app --factory --port 8765   # API
-cd frontend && npm run dev                                                   # UI on http://127.0.0.1:5173
+/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 ```
+
+Follow its instructions, including the final "Next steps" lines it prints so that `brew` is on your PATH.
+
+Then install Python 3.13, Node.js and Git:
+
+```bash
+brew install python@3.13 node git
+```
+
+Check the versions. Python must be 3.11 or newer and Node must be 20 or newer:
+
+```bash
+python3 --version
+node --version
+npm --version
+```
+
+On Apple Silicon, Homebrew installs to `/opt/homebrew`. If `python3 --version` still shows an older version (macOS ships an old Python), make sure `/opt/homebrew/bin` comes before `/usr/bin` in your PATH. Restart Terminal after changing it.
+
+If macOS asks to install **Command Line Developer Tools**, accept and wait for it to finish.
+
+### 2. Get the code
+
+Choose where to keep the project. This example uses your home folder:
+
+```bash
+cd ~
+git clone https://github.com/sebastianJ29/finance-plannin FLOWSTATE
+cd FLOWSTATE
+```
+
+### 3. One-time: set up FLOWSTATE
+
+```bash
+./setup.sh
+```
+
+This creates a Python environment inside `backend/.venv`, installs the backend packages, runs the backend tests, installs the frontend packages and builds the interface. The first run can take several minutes. It ends with `Setup complete` when it succeeds.
+
+If you see `permission denied`, run `chmod +x setup.sh start.sh` and try again.
+
+### 4. Start FLOWSTATE
+
+```bash
+./start.sh
+```
+
+Leave this Terminal window open. Then open **http://127.0.0.1:8765** in Safari or Chrome.
+
+To stop FLOWSTATE, return to the Terminal window and press **Control + C**.
+
+If port 8765 is already in use, start on another port:
+
+```bash
+FLOWSTATE_PORT=8800 ./start.sh
+```
+
+Then open http://127.0.0.1:8800.
+
+### 5. Where your data lives
+
+Your records are stored outside the project folder, in **`~/FLOWSTATE-Data`**:
+
+- `flowstate.db`: the SQLite database with accounts, transactions and ledger entries.
+- `documents/`: copies of imported statement files.
+
+To use a different location, set `FLOWSTATE_DATA_DIR` before starting:
+
+```bash
+FLOWSTATE_DATA_DIR=~/Documents/FLOWSTATE-Private ./start.sh
+```
+
+**Back up** by stopping FLOWSTATE and copying the data folder somewhere safe. Do not copy it into the project folder or into Git.
+
+**Reset** (this deletes all your data): stop FLOWSTATE, then move `~/FLOWSTATE-Data` to the Trash.
+
+### 6. Updating
+
+```bash
+cd ~/FLOWSTATE
+git pull
+./setup.sh
+```
+
+### Development mode (optional)
+
+Use two Terminal windows. In the first, run the API:
+
+```bash
+cd ~/FLOWSTATE/backend
+.venv/bin/uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8765
+```
+
+In the second, run the interface with live reload:
+
+```bash
+cd ~/FLOWSTATE/frontend
+npm run dev
+```
+
+Open http://127.0.0.1:5173.
+
+### Tests and checks
+
+```bash
+cd ~/FLOWSTATE/backend && .venv/bin/python -m pytest
+cd ~/FLOWSTATE/frontend && npm run typecheck && npm run lint && npm run build
+```
+
+## Verification status
+
+| Environment | Result |
+| --- | --- |
+| Linux sandbox, Python 3.13.18, Node 22.23.5, from a fresh clone of the repository | `setup.sh` completed; 48 backend tests passed; typecheck, lint and build passed; `start.sh` served the API and interface |
+| **macOS on Apple Silicon (M1)** | **Not yet tested.** The steps above are written for macOS but have not been run on a Mac. |
 
 ## Privacy and security
 
-- The server binds to `127.0.0.1` only. It is not intended to be exposed to a network or the internet.
-- No cloud APIs, analytics or telemetry are used.
+- The server binds to `127.0.0.1` and is not meant to be reachable from other computers.
+- **Known critical issues:** the server has no authentication, is vulnerable to cross-site request forgery (K2), and has a path traversal defect that can read local files (K1). Both must be fixed before real data is used. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- No cloud services, analytics or telemetry are used.
 - Only the last four digits of an account number are stored.
-- Real financial data, statements, databases and credentials must never be committed. `.gitignore` excludes them, but review every commit anyway.
-- Test fixtures in `backend/tests/fixtures` are synthetic and do not describe any real person or account.
-
-## Money handling
-
-All amounts are stored as integer cents (ZAR). Floating-point numbers are not used for any financial calculation. See [docs/FINANCIAL_METHODOLOGY.md](docs/FINANCIAL_METHODOLOGY.md) for the rules that govern income, spending, debt and lending.
-
-## Tests
-
-```bash
-cd backend && .venv/bin/python -m pytest
-cd frontend && npm run typecheck && npm run lint && npm run build
-```
+- Never commit real statements, databases, credentials or identity documents. The repository's `.gitignore` excludes them, but check every commit.
+- Test fixtures in `backend/tests/fixtures` are synthetic.
 
 ## Documentation
 
-- [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md): guidance for AI coding agents working in this repository.
-- [docs/HANDOVER.md](docs/HANDOVER.md): start here when taking over development.
+- [docs/HANDOVER.md](docs/HANDOVER.md): start here if you are continuing development.
+- [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): every known bug and risk, with severity.
+- [AGENTS.md](AGENTS.md) and [CLAUDE.md](CLAUDE.md): rules for AI coding agents.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): structure and design decisions.
 - [docs/FINANCIAL_METHODOLOGY.md](docs/FINANCIAL_METHODOLOGY.md): how every figure is calculated.
 - [PROGRESS.md](PROGRESS.md), [ROADMAP.md](ROADMAP.md), [CHANGELOG.md](CHANGELOG.md).

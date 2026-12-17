@@ -1,51 +1,64 @@
 # PROGRESS
 
-Last updated: 2026-12-17
+Last updated 2026-12-17. Release 0.1.0.
 
-## Verification results (release 0.1.0)
+## Handover verification (2026-12-17)
 
 | Check | Result |
 | --- | --- |
+| Clean clone of `https://github.com/sebastianJ29/finance-plannin` into a new folder | succeeded |
+| `./setup.sh` from the clean clone | completed; backend tests ran; frontend built; `Setup complete` printed |
 | Backend tests (`pytest`) | 48 passed |
-| TypeScript (`tsc --noEmit`) | passes |
-| ESLint (`--max-warnings=0`) | passes |
-| Production build (`vite build`) | passes; main bundle is 756 kB, above Vite's 500 kB warning limit |
-| Backend startup on 127.0.0.1 | verified |
-| API smoke test (accounts, import, commit, transfers, dashboard, ledger, CSV export) | verified against a temporary database |
-| Desktop visual check (headless Chrome, 1440 px) | done for all five pages; stat cards render after animation completes |
-| Mobile visual check (headless Chrome, 390 px) | done for all five pages; bottom navigation works |
-| Chart bars in the cash-flow chart | **not confirmed.** The bars exist in the DOM but were not painted in the headless capture. Needs a check in a real browser |
+| TypeScript (`npm run typecheck`) | passes |
+| ESLint (`npm run lint`, zero warnings allowed) | passes |
+| Production build (`npm run build`) | passes. Main bundle 756 kB; Vite warns above 500 kB (K17) |
+| `./start.sh` from the clean clone | starts; `/api/health` returns ok; interface served with HTTP 200 |
+| Path traversal probe (K1) | **reproduced**: `/../../../../../../etc/hostname` returned HTTP 200 with file contents |
+| Cross-origin write probe (K2) | **reproduced**: a multipart import request with a foreign `Origin` header reached the application logic |
+| macOS / Apple Silicon | **not tested** |
+| Real bank statement data | **none used**. All fixtures are synthetic |
 
-## Built and working
-- Accounts: add, edit, view with balances. Liabilities show as amounts owed.
-- Transactions: search, account/category/date filters, pagination, editing. Original values kept.
-- CSV statement import: preview, row review, duplicate detection, skipped rows, file-level duplicate refusal, history.
-- Starter categories by keyword rule (interest, bank fees, salary, lending). Suggestions only; user can change them.
-- Transfer matching: conservative pairing of equal and opposite amounts between own accounts within three days.
-- Dashboard: available cash, monthly income and spending (latest month with activity), total debt, owed to me, interest paid, bank fees, six-month cash flow, spending breakdown, liabilities, recent transactions, insights.
-- Borrower ledger: borrowers, entries, running balances, month-end balances, CSV statement export.
+Environment used for the checks: Linux sandbox, Python 3.13.18, Node 22.23.5, npm 10.9.9.
 
-## Tests added
-- `tests/test_money.py`: parsing, suffixes, parentheses, rejection of ambiguous input, no drift over 1,000 additions.
-- `tests/test_csv_import.py`: single signed column, debit and credit columns, bad rows reported, date formats.
-- `tests/test_fingerprint.py`: identical rows in a file, overlapping statements, account separation.
-- `tests/test_ledger.py`: totals, repayments, overpayment visible as negative, monthly series.
-- `tests/test_categorise.py`, `tests/test_dashboard.py`, `tests/test_insights.py`.
-- `tests/test_api_import_flow.py`, `tests/test_api_finance_rules.py`: end-to-end import, liability sign, transfers, borrower statements.
+## Built and working (release 0.1.0)
+- Accounts: create, edit, list with balances. Liability balances shown as amounts owed.
+- Transactions: search, account, category and date filters, pagination, editing. Original values kept.
+- CSV import: preview, row review, duplicate detection, skipped rows, whole-file duplicate refusal, history.
+- Starter keyword categories applied at import as editable suggestions.
+- Transfer matching for unambiguous one-to-one pairs within three days.
+- Dashboard: cash, income, spending (latest active month), debt, owed to me, interest paid, bank fees, cash flow, spending breakdown, liabilities, recent transactions, insights.
+- Borrower ledger: entries, running and month-end balances, CSV statement export.
+- Interface: macOS-inspired glass surfaces, blue/cyan/violet/emerald/coral accents, system light and dark appearance, phone bottom navigation.
 
-## Defects found and fixed during this milestone
-- Money parser removed the `R` in `CR`/`DR` suffixes, which would have flipped signs. Fixed by reading the suffix first. Covered by tests.
-- Test assumed a manual transfer run would link pairs that commit had already linked. Corrected the test to assert the final state.
-- Unknown `/api/...` paths returned 200 because the single-page fallback caught them. Now 404.
-- Dashboard showed zero for statements whose month was not the current month. Monthly figures now use the latest month with activity, and the header says which month it is.
-- Interest and fees were zero because nothing was categorised. Starter rules now suggest categories.
-- Incoming payments from borrowers would have been counted as income. Not auto-fixed (cannot be identified safely). The dashboard now flags uncategorised incoming payments.
+## Tests
+- `backend/tests/test_money.py`: amount parsing, suffixes, parentheses, rejection of ambiguous input, no drift.
+- `backend/tests/test_csv_import.py`: column layouts, bad rows, date formats.
+- `backend/tests/test_fingerprint.py`: identical rows, overlapping statements, account separation.
+- `backend/tests/test_ledger.py`: totals, repayments, monthly series.
+- `backend/tests/test_categorise.py`, `test_dashboard.py`, `test_insights.py`.
+- `backend/tests/test_api_import_flow.py`, `test_api_finance_rules.py`: import workflow, liability sign, transfers, borrower statements.
+- **No frontend automated tests** (K18). No tests cover K1 or K2 yet.
 
-## Known gaps against the brief (not built)
-See ROADMAP.md. In summary: PDF and document import, FNB parsing, statement reconciliation, investigation workspace, recurring detection, Ollama integration, Alembic migrations, delete operations for mistakes, and a real-browser check of charts.
+## Defects fixed during development (release 0.1.0)
+- Money parser stripped the `R` from `CR`/`DR`, which would have flipped signs. Fixed; covered by tests.
+- Unknown `/api/...` paths returned 200. Now 404.
+- Dashboard showed zero for statements outside the current calendar month. Now uses the latest active month.
+- Interest and fees showed zero because nothing was categorised. Starter rules added.
+- Incoming borrower repayments would count as income silently. Not auto-fixed; the dashboard flags uncategorised incoming payments (K5).
+
+## Open defects
+See `docs/KNOWN_ISSUES.md` (K1 to K22). Critical: K1, K2.
+
+## Not implemented from the brief
+- FNB PDF statement import (K3). Not implemented; no verified sample exists in the project.
+- PDF and document uploads, receipt and payslip handling, document preview, OCR.
+- Reconciliation (K6), investigation workspace, recurring-payment detection, interest calculation from balances (K12).
+- Persistent AI memory, Ollama integration, deterministic financial tool layer for a model.
+- Demo mode. Alembic migrations (K4). Account and transaction deletion (K10).
 
 ## Deviations from the brief
-- shadcn/ui: the component styling is hand-written in the same style. The shadcn CLI and its components are not installed.
-- TanStack Table: not used. Tables are plain markup.
-- Alembic: not used yet. Tables are created with `create_all`. This must be replaced with migrations before real data is stored.
-- Routing: a small hash-based router instead of a routing library.
+- shadcn/ui: components are hand-written in a shadcn-like style; the shadcn CLI is not used.
+- TanStack Table: not used; tables are plain markup.
+- Alembic: not used yet; tables are created with `create_all` (K4).
+- Routing: a small hash-based router.
+- Recharts, Motion, TanStack Query, Lucide, Tailwind, Vite, React and TypeScript are used as specified.
