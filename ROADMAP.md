@@ -12,8 +12,8 @@ Ordered by what Codex should do next. Each milestone ends with passing tests, a 
 - [x] 48 backend tests on synthetic fixtures
 
 ## Milestone 1: Security and safety (do first)
-- [ ] Fix path traversal in the static file fallback (K1), with a test
-- [ ] Fix cross-site request forgery on all mutating routes (K2), with tests
+- [x] Fix path traversal in the static file fallback (K1), with a test
+- [x] Fix cross-site request forgery on all mutating routes (K2), with tests
 - [ ] Add a frontend smoke test covering the interface's API calls
 - [ ] Re-test the two probes from `PROGRESS.md` and record the results
 

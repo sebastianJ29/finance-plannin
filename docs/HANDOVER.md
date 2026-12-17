@@ -1,9 +1,9 @@
 # HANDOVER to Codex
 
-Last updated 2026-12-17. Release 0.1.0. The latest commit on `main` is the handover commit (`git log -1`).
+Last updated 2026-12-17. Release 0.1.0. The latest `main` commit is the handover commit; the current working tree additionally contains the K1/K2 security fixes and regression tests.
 
 ## Summary
-FLOWSTATE is a working local prototype. It has accounts, transactions, a CSV statement importer with a review step, transfer matching, a dashboard, and a lending ledger. It is **not safe to use with real financial records yet**, because of two open security defects (K1 and K2 in `docs/KNOWN_ISSUES.md`).
+FLOWSTATE is a working local prototype. It has accounts, transactions, a CSV statement importer with a review step, transfer matching, a dashboard, and a lending ledger. It is **not safe to use with real financial records yet** because migrations, reconciliation and other data-integrity work remain incomplete.
 
 **FNB PDF statement support is not implemented.** No PDF parsing exists, and no FNB format has been verified.
 
@@ -13,11 +13,10 @@ FLOWSTATE is a working local prototype. It has accounts, transactions, a CSV sta
 - Real data, if any, lives outside the repository in `~/FLOWSTATE-Data` by default.
 
 ## First steps for Codex (in this order)
-1. **Fix K1 (path traversal).** Confine the static file fallback in `backend/app/main.py` to the build directory. Add a test that requests `../` paths and expects 404.
-2. **Fix K2 (cross-site request forgery).** Reject mutating requests from other origins, and add tests for it. Keep the change small, and confirm the interface still works at `http://127.0.0.1:8765` and at the Vite dev address.
-3. **Add migrations (K4).** Introduce Alembic with an initial migration matching the current schema before any further schema change.
-4. **Add reconciliation (K6)** to the import preview: opening balance plus imported movements against the closing balance.
-5. Then continue with the roadmap in `ROADMAP.md`: document ingestion, then PDF parsing (FNB only after verified samples), payslip analysis, persistent memory and local AI.
+1. **Keep K1 and K2 regression coverage.** The static fallback is confined to the build directory and mutating requests reject unrelated browser origins. The app still has no authentication and remains local-only.
+2. **Add migrations (K4).** Introduce Alembic with an initial migration matching the current schema before any further schema change.
+3. **Add reconciliation (K6)** to the import preview: opening balance plus imported movements against the closing balance.
+4. Then continue with the roadmap in `ROADMAP.md`: document ingestion, then PDF parsing (FNB only after a verified sample is supplied), payslip analysis, persistent memory and local AI.
 
 ## How to run and check
 ```bash
@@ -49,7 +48,6 @@ Details: `docs/ARCHITECTURE.md`. Calculation rules: `docs/FINANCIAL_METHODOLOGY.
 
 ## Gaps and risks
 Full list with severity and evidence: **`docs/KNOWN_ISSUES.md`**. The high-priority items are:
-- K1 path traversal and K2 cross-site request forgery (critical).
 - K3 FNB PDF statements not supported.
 - K4 no migrations; schema changes break existing databases.
 - K5 borrower repayments counted as income until categorised.

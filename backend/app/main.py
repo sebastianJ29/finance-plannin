@@ -8,10 +8,11 @@ from __future__ import annotations
 
 from collections.abc import Iterator
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 
@@ -32,6 +33,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.settings = settings
     app.state.database = database
 
+    trusted_origins = {
+        "http://127.0.0.1:5173",
+        "http://localhost:5173",
+        f"http://127.0.0.1:{settings.port}",
+        f"http://localhost:{settings.port}",
+    }
+
+    @app.middleware("http")
+    async def reject_cross_site_writes(request: Request, call_next):
+        """Reject browser writes initiated by an unrelated origin.
+
+        FLOWSTATE has no login session, so a same-browser cross-site form could
+        otherwise submit mutating requests to the local API. Requests without
+        Origin/Referer are retained for local CLI and native-client use.
+        """
+        if request.method in {"POST", "PUT", "PATCH", "DELETE"}:
+            origin = request.headers.get("origin")
+            referer = request.headers.get("referer")
+            request_origin = origin
+            if request_origin is None and referer:
+                parsed = urlsplit(referer)
+                if parsed.scheme and parsed.netloc:
+                    request_origin = f"{parsed.scheme}://{parsed.netloc}"
+            if request_origin is not None and request_origin.rstrip("/") not in trusted_origins:
+                return JSONResponse(status_code=403, content={"detail": "cross-site request rejected"})
+        return await call_next(request)
+
     app.add_middleware(
         CORSMiddleware,
         allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"],
@@ -51,10 +79,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         def spa(full_path: str):
             if full_path.startswith("api/"):
                 raise HTTPException(status_code=404, detail="not found")
-            candidate = FRONTEND_DIST / full_path
+            frontend_root = FRONTEND_DIST.resolve()
+            candidate = (frontend_root / full_path).resolve()
+            if full_path and frontend_root not in candidate.parents:
+                raise HTTPException(status_code=404, detail="not found")
             if full_path and candidate.is_file():
                 return FileResponse(candidate)
-            return FileResponse(FRONTEND_DIST / "index.html")
+            return FileResponse(frontend_root / "index.html")
 
     return app
 

@@ -2,6 +2,17 @@
 
 Last updated 2026-12-17. Release 0.1.0.
 
+## Security follow-up (2026-12-17)
+
+| Check | Result |
+| --- | --- |
+| Static fallback path traversal (K1) | fixed; resolved paths are confined to `frontend/dist`; regression test added |
+| Cross-site mutating requests (K2) | fixed for requests carrying an unrelated `Origin` or `Referer`; regression tests added |
+| Backend tests after fixes | 51 passed |
+| Frontend typecheck, lint and production build | passed |
+
+The application still has no authentication and remains a local-only application. These fixes do not make it suitable for network exposure.
+
 ## Handover verification (2026-12-17)
 
 | Check | Result |
@@ -13,8 +24,8 @@ Last updated 2026-12-17. Release 0.1.0.
 | ESLint (`npm run lint`, zero warnings allowed) | passes |
 | Production build (`npm run build`) | passes. Main bundle 756 kB; Vite warns above 500 kB (K17) |
 | `./start.sh` from the clean clone | starts; `/api/health` returns ok; interface served with HTTP 200 |
-| Path traversal probe (K1) | **reproduced**: `/../../../../../../etc/hostname` returned HTTP 200 with file contents |
-| Cross-origin write probe (K2) | **reproduced**: a multipart import request with a foreign `Origin` header reached the application logic |
+| Path traversal probe (K1) | reproduced before the fix; now confined to the frontend directory and covered by a regression test |
+| Cross-origin write probe (K2) | reproduced before the fix; now rejected for foreign `Origin`/`Referer` headers and covered by regression tests |
 | macOS / Apple Silicon | **not tested** |
 | Real bank statement data | **none used**. All fixtures are synthetic |
 

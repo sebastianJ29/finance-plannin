@@ -1,20 +1,20 @@
 # Known issues
 
-Status as of 2026-12-17, release 0.1.0 (commit `8e47767`). Ordered by severity. Each entry says what was observed and how it was checked. Nothing here has been fixed.
+Status as of 2026-12-17, release 0.1.0. Ordered by severity. Resolved items retain their IDs so the handover history remains traceable.
 
-## Critical: fix before any real data is stored
+## Resolved in the current working tree
 
-### K1. Path traversal reads arbitrary local files
-- **Where:** `backend/app/main.py`, the single-page fallback route. It builds `FRONTEND_DIST / full_path` without confining the result to the build directory.
-- **Observed:** on a running server, `GET /../../../../../../etc/hostname` (sent with `--path-as-is`) returned HTTP 200 and the file's contents.
-- **Impact:** any web request that reaches the server can read any file the FLOWSTATE process user can read, including other people's files on the machine.
-- **Fix direction:** resolve the candidate path and require it to be inside `FRONTEND_DIST`, returning 404 otherwise. Add a test.
+### K1. Path traversal reads arbitrary local files — resolved
+- **Where:** `backend/app/main.py`, the single-page fallback route. The fixed route resolves and confines candidate files to the build directory.
+- **Observed before the fix:** on a running server, `GET /../../../../../../etc/hostname` (sent with `--path-as-is`) returned HTTP 200 and the file's contents.
+- **Fix:** the static fallback resolves the candidate path and only serves files whose resolved path is inside `FRONTEND_DIST`; regression coverage is in `backend/tests/test_security.py`.
 
-### K2. No protection against cross-site requests (CSRF)
-- **Where:** the whole API. There is no authentication, no token and no `Origin` check. CORS only controls what browsers may *read*; it does not stop writes.
-- **Observed:** a multipart `POST /api/imports` sent with `Origin: https://evil.example` was processed by the application (it reached the account lookup and returned the application's own "account not found" error). Preflight requests from that origin receive no `Access-Control-Allow-Origin` header, which does not prevent form-based requests.
-- **Impact:** a web page open in the same browser as FLOWSTATE can, without the user's knowledge, trigger writes such as importing a statement, running transfer matching, or creating ledger entries. Data can be inserted but not read back by the attacker.
-- **Fix direction:** reject mutating requests whose `Origin` (or `Referer`) is not the FLOWSTATE origin, and/or require a custom header that the frontend sends and that a cross-site form cannot set. Add tests.
+### K2. No protection against cross-site requests (CSRF) — resolved for browser-origin writes
+- **Where:** the whole API. There is no authentication or session token. The fixed middleware rejects mutating requests with unrelated browser origins, while CORS controls what browsers may *read*.
+- **Observed before the fix:** a multipart `POST /api/imports` sent with `Origin: https://evil.example` was processed by the application.
+- **Fix:** mutating requests with an unrelated `Origin` or `Referer` are rejected with HTTP 403. Requests without either header remain available to local CLI/native clients. Regression coverage is in `backend/tests/test_security.py`.
+
+The app still has no authentication and must remain local-only; this is origin protection, not an account/session security model.
 
 ## High
 

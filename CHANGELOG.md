@@ -5,14 +5,16 @@ All notable changes are recorded here. Dates are in ISO format.
 ## Unreleased · handover documentation
 
 ### Changed
+- Fixed the static fallback path traversal defect (K1) by confining resolved files to the built frontend directory; added regression coverage.
+- Rejected mutating requests with unrelated browser origins or referers (K2); added regression coverage.
 - README rewritten with exact macOS (Apple Silicon) install and startup steps. Marked as not yet tested on a Mac.
 - AGENTS.md, CLAUDE.md, PROGRESS.md, ROADMAP.md and docs/HANDOVER.md updated for handover to Codex.
 - Added `docs/KNOWN_ISSUES.md` covering critical, high, medium and low defects.
 
-### Documented, not fixed
+### Status notes
 - K1: path traversal in the static file fallback (critical).
 - K2: no protection against cross-site requests (critical).
-- K3: FNB PDF statement support is not implemented.
+- K3 remains open: FNB PDF statement support is not implemented.
 
 ## 0.1.0 · 2026-12-17
 

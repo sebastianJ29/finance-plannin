@@ -2,7 +2,7 @@
 
 A local-first personal finance application. It runs on your own Mac, stores your records in a local SQLite database, and shows them in your web browser.
 
-**Release 0.1.0. Not yet safe for real financial data.** Two critical security defects are open. Read [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) (items K1 and K2) before using FLOWSTATE with real records.
+**Release 0.1.0. Not yet safe for real financial data.** Security hardening is still incomplete. Read [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) before using FLOWSTATE with real records.
 
 ## Important: what is not implemented
 
@@ -155,7 +155,7 @@ cd ~/FLOWSTATE/frontend && npm run typecheck && npm run lint && npm run build
 ## Privacy and security
 
 - The server binds to `127.0.0.1` and is not meant to be reachable from other computers.
-- **Known critical issues:** the server has no authentication, is vulnerable to cross-site request forgery (K2), and has a path traversal defect that can read local files (K1). Both must be fixed before real data is used. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md).
+- **Local-only security boundary:** the server has no authentication and must remain bound to `127.0.0.1`. Mutating requests carrying an unrelated `Origin` or `Referer` are rejected, and the static file fallback is confined to the built interface directory. See [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) for remaining risks.
 - No cloud services, analytics or telemetry are used.
 - Only the last four digits of an account number are stored.
 - Never commit real statements, databases, credentials or identity documents. The repository's `.gitignore` excludes them, but check every commit.
