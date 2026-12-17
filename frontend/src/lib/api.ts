@@ -76,12 +76,14 @@ export interface ImportBatch {
   id: number;
   account_id: number;
   filename: string;
+  source_format: string;
   status: "pending" | "committed";
   row_count: number;
   imported_count: number;
   duplicate_count: number;
   created_at: string;
   rows?: PreviewRow[];
+  reconciliation?: Reconciliation | null;
 }
 
 export interface PreviewRow {
@@ -91,6 +93,17 @@ export interface PreviewRow {
   amount_cents: number | null;
   duplicate: boolean;
   error: string | null;
+  warning: string | null;
+}
+
+export interface Reconciliation {
+  status: "passed" | "needs_review" | null;
+  statement_start: string | null;
+  statement_end: string | null;
+  opening_balance_cents: number;
+  closing_balance_cents: number;
+  calculated_closing_balance_cents: number;
+  difference_cents: number;
 }
 
 export interface Dashboard {

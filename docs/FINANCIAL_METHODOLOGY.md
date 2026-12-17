@@ -48,8 +48,12 @@ Calculated per month from transactions where `is_transfer` is false and `exclude
 - A file whose whole-file SHA-256 has been committed cannot be imported again.
 - Known limitation: if two statements number identical rows differently, a repeated purchase may be treated as a duplicate. Review the preview before confirming.
 
-## Reconciliation (not yet implemented)
-The target rule is that an import's opening balance plus its imported movements must equal its closing balance. Until this is built, FLOWSTATE does not verify statement totals.
+## Statement reconciliation
+- For supported FNB Fusion account PDFs, `calculated closing = opening balance + signed transaction movements`.
+- For supported FNB credit-card PDFs, the statement balance is an amount owed, so `calculated closing owed = opening owed − signed transaction movements`.
+- FNB debits are normalised to negative movements and FNB credits (`Cr`) to positive movements before calculation. Printed running balances on Fusion statements are checked row by row where available.
+- A mismatch, missing running balance, missing date or otherwise untrusted row is surfaced in the preview and excluded from automatic commit. The parser reports `needs_review`; it does not repair the statement by guessing.
+- Generic CSV imports do not receive this check unless the format exposes statement balances in a future format-specific parser.
 
 ## Never
 - Never count a loan disbursement as salary or income.

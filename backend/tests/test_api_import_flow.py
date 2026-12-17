@@ -1,3 +1,7 @@
+from datetime import date
+
+from app.services.csv_import import ParseResult, ParsedRow
+
 from .conftest import fixture_bytes, make_account, upload
 
 
@@ -65,3 +69,29 @@ def test_bad_rows_are_reported_in_preview(client):
     errors = [r for r in preview["rows"] if r["error"]]
     assert len(errors) == 1
     assert "unrecognised amount" in errors[0]["error"]
+
+
+def test_fnb_preview_retains_source_format_and_reconciliation(client, monkeypatch):
+    account = make_account(client, name="FNB", kind="current")
+
+    def fake_parse(_filename, _content):
+        return ParseResult(
+            rows=[ParsedRow(1, date(2026, 4, 1), "Synthetic FNB row", -100, warning="verify")],
+            source_format="fnb_fusion_pdf",
+            statement_start=date(2026, 3, 2),
+            statement_end=date(2026, 4, 1),
+            opening_balance_cents=1_000,
+            closing_balance_cents=900,
+            calculated_closing_balance_cents=900,
+            reconciliation_difference_cents=0,
+            reconciliation_status="passed",
+        )
+
+    monkeypatch.setattr("app.services.imports._parse_statement", fake_parse)
+    response = upload(client, account["id"], "statement.pdf", b"synthetic PDF")
+
+    assert response.status_code == 201, response.text
+    preview = response.json()
+    assert preview["source_format"] == "fnb_fusion_pdf"
+    assert preview["reconciliation"]["status"] == "passed"
+    assert preview["rows"][0]["warning"] == "verify"

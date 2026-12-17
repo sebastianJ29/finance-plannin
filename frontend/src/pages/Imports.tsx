@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Upload, Link2, CheckCircle2, AlertTriangle, Copy } from "lucide-react";
+import { FileText, Upload, Link2, CheckCircle2, AlertTriangle, Copy, CircleAlert } from "lucide-react";
 import { api, type Account, type ImportBatch } from "../lib/api";
 import { Badge, Button, Card, EmptyState, ErrorBanner, Field, PageHeader, Select } from "../components/ui";
 import { formatCents, formatSignedCents, shortDate } from "../lib/money";
@@ -80,6 +80,7 @@ export function ImportsPage() {
       importable: importable.length,
       duplicates: rows.filter((r) => r.duplicate).length,
       errors: rows.filter((r) => r.error).length,
+      warnings: rows.filter((r) => r.warning).length,
       net: importable.reduce((s, r) => s + (r.amount_cents ?? 0), 0),
     };
   }, [preview, skipped]);
@@ -90,7 +91,7 @@ export function ImportsPage() {
     <>
       <PageHeader
         title="Statements"
-        subtitle="Import a CSV statement, review every row, then confirm. Nothing is saved until you do."
+        subtitle="Import a CSV or FNB PDF statement, review every row, then confirm. Nothing is saved until you do."
         actions={
           <Button variant="secondary" onClick={() => match.mutate()} disabled={match.isPending}>
             <Link2 size={16} /> Match transfers
@@ -118,11 +119,11 @@ export function ImportsPage() {
                 ))}
               </Select>
             </Field>
-            <Field label="CSV statement" hint="Columns: date, description, and amount (or separate debit and credit). Up to 10 MB.">
+            <Field label="Statement file" hint="CSV or FNB PDF. Up to 10 MB.">
               <input
                 ref={inputRef}
                 type="file"
-                accept=".csv,text/csv"
+                accept=".csv,text/csv,.pdf,application/pdf"
                 onChange={(e) => setFile(e.target.files?.[0] ?? null)}
                 className="w-full rounded-xl border border-dashed border-[#2563FF]/40 bg-white/60 px-3 py-2.5 text-sm file:mr-3 file:rounded-full file:border-0 file:bg-[#2563FF] file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-white dark:bg-white/5"
               />
@@ -132,7 +133,7 @@ export function ImportsPage() {
             </Button>
           </div>
           <p className="mt-4 text-xs text-[var(--muted)]">
-            PDF statements are not parsed yet. Export your statement as CSV from your bank, or add the transactions manually. Bank-specific formats (including FNB) are not yet verified against real statements and are not claimed as supported.
+            FNB Fusion and Private Clients credit-card PDFs are supported for review. Other bank PDFs are not parsed. Real statements stay in your local data directory and are never committed.
           </p>
         </Card>
       )}
@@ -151,8 +152,18 @@ export function ImportsPage() {
               <Badge tone="green">{stats.importable} to import</Badge>
               {stats.duplicates > 0 && <Badge tone="violet">{stats.duplicates} already saved</Badge>}
               {stats.errors > 0 && <Badge tone="coral">{stats.errors} unreadable</Badge>}
+              {stats.warnings > 0 && <Badge tone="neutral">{stats.warnings} need verification</Badge>}
             </div>
           </div>
+
+          {preview.reconciliation && (
+            <div className={`mx-5 mt-4 flex items-center gap-2 rounded-xl px-3 py-2 text-sm ${preview.reconciliation.status === "passed" ? "bg-[#16C784]/12 text-[#0B7A50] dark:text-[#7EF0BE]" : "bg-[#F59E0B]/12 text-[#9A5B00] dark:text-[#FFD58A]"}`}>
+              {preview.reconciliation.status === "passed" ? <CheckCircle2 size={16} /> : <CircleAlert size={16} />}
+              {preview.reconciliation.status === "passed"
+                ? "Opening balance plus reviewed movements reconciles to the statement closing balance."
+                : "Reconciliation needs review. Rows with balance problems are blocked; text-layer warnings are highlighted for verification."}
+            </div>
+          )}
 
           <div className="max-h-[480px] overflow-auto">
             <table className="w-full min-w-[620px] text-sm">
@@ -188,6 +199,10 @@ export function ImportsPage() {
                         {row.error ? (
                           <span className="flex items-center gap-1 text-xs text-[#D8432F] dark:text-[#FFB3A8]">
                             <AlertTriangle size={13} /> {row.error}
+                          </span>
+                        ) : row.warning ? (
+                          <span className="flex items-center gap-1 text-xs text-[#9A5B00] dark:text-[#FFD58A]" title={row.warning}>
+                            <CircleAlert size={13} /> Verify description
                           </span>
                         ) : row.duplicate ? (
                           <span className="flex items-center gap-1 text-xs text-[#6443EE] dark:text-[#B4A2FF]">

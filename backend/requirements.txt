@@ -3,6 +3,7 @@ uvicorn==0.32.1
 sqlalchemy==2.0.36
 pydantic==2.10.3
 python-multipart==0.0.20
+pdfplumber==0.11.5
 
 # Test-only
 pytest==8.3.4

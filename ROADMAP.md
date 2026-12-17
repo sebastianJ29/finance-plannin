@@ -19,7 +19,7 @@ Ordered by what Codex should do next. Each milestone ends with passing tests, a 
 
 ## Milestone 2: Data integrity
 - [ ] Alembic migrations with an initial migration for the current schema (K4)
-- [ ] Opening and closing balance reconciliation on each import (K6)
+- [x] Opening and closing balance reconciliation for supported FNB PDF imports (K6, with unresolved rows held for review)
 - [ ] Choice of day-first or month-first for slash dates on import (K8)
 - [ ] Clean up discarded import files (K11)
 - [ ] Ways to remove mistaken accounts and imports with no transactions (K10)
@@ -31,10 +31,11 @@ Ordered by what Codex should do next. Each milestone ends with passing tests, a 
 - [ ] PDF text extraction (pdfplumber, pypdf); no parsing claims until a format is verified
 - [ ] Review screen for every extracted value; no automatic trust
 
-## Milestone 4: FNB statements (NOT implemented)
-- [ ] Parser framework for bank statements
-- [ ] FNB parser, one verified format at a time. Requires a real sample from the owner, handled outside the repository. Build a synthetic fixture with the same layout and record the sample's provenance in `PROGRESS.md` without including the file.
-- [ ] Statement period, account identifier, opening and closing balance, dates, descriptions, amounts and debit/credit indicators, each checked by reconciliation
+## Milestone 4: FNB statements (partially complete)
+- [x] Parser framework for bank statements
+- [x] FNB parser for the verified Fusion and Private Clients/Premier credit-card layouts; real samples remain outside the repository and synthetic positioned-text tests cover the parser
+- [x] Statement period, opening and closing balance, dates, descriptions, amounts and debit/credit indicators are extracted where exposed by the PDF and checked by reconciliation
+- [ ] Resolve remaining supplied-statement review cases caused by PDF text-layer and undated-summary limitations
 
 ## Milestone 5: Payslip analysis
 - [ ] Extract gross pay, deductions, net pay and pay period from payslips for review

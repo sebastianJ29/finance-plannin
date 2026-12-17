@@ -17,7 +17,8 @@ from sqlalchemy.orm import Session
 from ..config import Settings
 from ..models import Account, ImportBatch, Transaction
 from .categorise import suggest_category
-from .csv_import import CsvFormatError, parse_csv
+from .csv_import import CsvFormatError, ParseResult, parse_csv
+from .fnb_pdf import parse_fnb_pdf
 from .fingerprint import RawRow, assign_fingerprints
 from .transfers import match_transfers
 
@@ -34,6 +35,7 @@ class PreviewRow:
     amount_cents: int | None
     duplicate: bool
     error: str | None
+    warning: str | None = None
     fingerprint: str | None = None
 
 
@@ -41,10 +43,17 @@ class PreviewRow:
 class Preview:
     batch: ImportBatch
     rows: list[PreviewRow] = field(default_factory=list)
+    reconciliation: dict | None = None
 
 
-def _store_file(settings: Settings, content: bytes, sha: str) -> Path:
-    path = settings.documents_dir / f"{sha}.csv"
+def _parse_statement(filename: str, content: bytes) -> ParseResult:
+    if content.lstrip().startswith(b"%PDF") or filename.lower().endswith(".pdf"):
+        return parse_fnb_pdf(content)
+    return parse_csv(content)
+
+
+def _store_file(settings: Settings, content: bytes, sha: str, suffix: str) -> Path:
+    path = settings.documents_dir / f"{sha}{suffix}"
     if not path.exists():
         path.write_bytes(content)
     return path
@@ -66,7 +75,7 @@ def create_preview(session: Session, settings: Settings, account: Account, filen
         session.flush()
 
     try:
-        parsed = parse_csv(content)
+        parsed = _parse_statement(filename, content)
     except CsvFormatError as exc:
         raise ImportRejected(str(exc)) from exc
 
@@ -84,12 +93,14 @@ def create_preview(session: Session, settings: Settings, account: Account, filen
         ).all()
     )
 
-    stored = _store_file(settings, content, sha)
+    suffix = ".pdf" if parsed.source_format.startswith("fnb_") else ".csv"
+    stored = _store_file(settings, content, sha, suffix)
     batch = ImportBatch(
         account_id=account.id,
         filename=filename[:255],
         file_sha256=sha,
         stored_path=str(stored),
+        source_format=parsed.source_format,
         status="pending",
         row_count=len(parsed.rows),
     )
@@ -107,12 +118,13 @@ def create_preview(session: Session, settings: Settings, account: Account, filen
                 amount_cents=row.amount_cents,
                 duplicate=fp is not None and fp in known,
                 error=row.error,
+                warning=row.warning,
                 fingerprint=fp,
             )
         )
     batch.duplicate_count = sum(1 for r in rows if r.duplicate)
     session.commit()
-    return Preview(batch=batch, rows=rows)
+    return Preview(batch=batch, rows=rows, reconciliation=_reconciliation_out(parsed))
 
 
 def commit_batch(session: Session, batch: ImportBatch, skip_rows: set[int]) -> ImportBatch:
@@ -120,7 +132,7 @@ def commit_batch(session: Session, batch: ImportBatch, skip_rows: set[int]) -> I
         raise ImportRejected("this import has already been committed")
 
     content = Path(batch.stored_path).read_bytes()
-    parsed = parse_csv(content)
+    parsed = _parse_statement(batch.filename, content)
     valid = [
         RawRow(row.row_number, row.posted_on, row.description, row.amount_cents)
         for row in parsed.rows
@@ -169,3 +181,17 @@ def commit_batch(session: Session, batch: ImportBatch, skip_rows: set[int]) -> I
     batch.status = "committed"
     session.commit()
     return batch
+
+
+def _reconciliation_out(parsed: ParseResult) -> dict | None:
+    if parsed.opening_balance_cents is None or parsed.closing_balance_cents is None:
+        return None
+    return {
+        "status": parsed.reconciliation_status,
+        "statement_start": parsed.statement_start.isoformat() if parsed.statement_start else None,
+        "statement_end": parsed.statement_end.isoformat() if parsed.statement_end else None,
+        "opening_balance_cents": parsed.opening_balance_cents,
+        "closing_balance_cents": parsed.closing_balance_cents,
+        "calculated_closing_balance_cents": parsed.calculated_closing_balance_cents,
+        "difference_cents": parsed.reconciliation_difference_cents,
+    }

@@ -18,8 +18,10 @@ The app still has no authentication and must remain local-only; this is origin p
 
 ## High
 
-### K3. FNB PDF statements are not supported
-- No PDF parsing exists. PDF statements cannot be imported. See `README.md` and `docs/HANDOVER.md`. No FNB format has been verified.
+### K3. FNB PDF support is layout-specific and partially reviewable
+- Fusion account and Private Clients/Premier credit-card PDFs are supported for the supplied layouts.
+- Some statements remain `needs_review` when the PDF text layer omits a description, includes a memo line that does not change the balance, or presents a card-facility summary without a transaction date. The importer reports these rows instead of inventing values.
+- Other banks' PDFs and unverified FNB layouts are not supported. Real statement files are intentionally kept outside the repository.
 
 ### K4. Schema changes will break existing databases
 - Tables are created with `create_all`, which does not alter existing tables. Adding or renaming a column in `models.py` will leave an existing `flowstate.db` incompatible. Alembic is not set up.
@@ -27,8 +29,9 @@ The app still has no authentication and must remain local-only; this is origin p
 ### K5. Incoming borrower repayments count as income until categorised
 - A deposit such as `PAYMENT FROM <name>` has no category, so it is included in monthly income. The dashboard shows a warning count, but the figure is still included. Nothing identifies a borrower's payment automatically, by design.
 
-### K6. Reconciliation is absent
-- Imported statements are not checked against opening and closing balances. A missing or duplicated row is not detected.
+### K6. Reconciliation is format-dependent
+- Supported FNB PDFs are checked against opening and closing balances. Rows that cannot be reconciled are marked with an error and excluded from automatic commit.
+- Generic CSV imports do not expose opening/closing statement balances and therefore do not receive this check yet.
 
 ## Medium
 
@@ -85,4 +88,4 @@ The app still has no authentication and must remain local-only; this is origin p
 
 ## Not verified
 - Behaviour on macOS and Apple Silicon. The project was set up and tested on Linux only (see `PROGRESS.md`).
-- Behaviour with real bank exports. All test files are synthetic.
+- Generic bank-PDF behaviour. Only the supplied FNB layouts were inspected; the real files are not stored in Git.

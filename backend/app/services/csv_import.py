@@ -35,12 +35,21 @@ class ParsedRow:
     description: str
     amount_cents: int | None
     error: str | None = None
+    warning: str | None = None
 
 
 @dataclass
 class ParseResult:
     rows: list[ParsedRow] = field(default_factory=list)
     headers: list[str] = field(default_factory=list)
+    source_format: str = "generic_csv"
+    statement_start: date | None = None
+    statement_end: date | None = None
+    opening_balance_cents: int | None = None
+    closing_balance_cents: int | None = None
+    calculated_closing_balance_cents: int | None = None
+    reconciliation_difference_cents: int | None = None
+    reconciliation_status: str | None = None
 
 
 def parse_date(raw: str) -> date:

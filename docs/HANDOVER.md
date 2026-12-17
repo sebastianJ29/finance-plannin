@@ -3,9 +3,9 @@
 Last updated 2026-12-17. Release 0.1.0. The latest `main` commit is the handover commit; the current working tree additionally contains the K1/K2 security fixes and regression tests.
 
 ## Summary
-FLOWSTATE is a working local prototype. It has accounts, transactions, a CSV statement importer with a review step, transfer matching, a dashboard, and a lending ledger. It is **not safe to use with real financial records yet** because migrations, reconciliation and other data-integrity work remain incomplete.
+FLOWSTATE is a working local prototype. It has accounts, transactions, CSV and supported FNB PDF statement importers with review steps, transfer matching, a dashboard, and a lending ledger. It is **not safe to use with real financial records yet** because migrations, generic CSV reconciliation and other data-integrity work remain incomplete.
 
-**FNB PDF statement support is not implemented.** No PDF parsing exists, and no FNB format has been verified.
+**FNB PDF statement support is layout-specific.** The supplied Fusion account and Private Clients/Premier credit-card layouts are parsed with reconciliation and review warnings. Other bank PDFs and unverified FNB layouts are not supported.
 
 ## Repository state
 - Branch `main`. All work is committed and pushed.
@@ -15,14 +15,14 @@ FLOWSTATE is a working local prototype. It has accounts, transactions, a CSV sta
 ## First steps for Codex (in this order)
 1. **Keep K1 and K2 regression coverage.** The static fallback is confined to the build directory and mutating requests reject unrelated browser origins. The app still has no authentication and remains local-only.
 2. **Add migrations (K4).** Introduce Alembic with an initial migration matching the current schema before any further schema change.
-3. **Add reconciliation (K6)** to the import preview: opening balance plus imported movements against the closing balance.
-4. Then continue with the roadmap in `ROADMAP.md`: document ingestion, then PDF parsing (FNB only after a verified sample is supplied), payslip analysis, persistent memory and local AI.
+3. Review the remaining supplied FNB statements marked `needs_review`; do not weaken reconciliation to force a pass.
+4. Then continue with the roadmap in `ROADMAP.md`: migrations, broader document ingestion, payslip analysis, persistent memory and local AI.
 
 ## How to run and check
 ```bash
 ./setup.sh          # environment, backend tests, frontend build
 ./start.sh          # http://127.0.0.1:8765
-cd backend && .venv/bin/python -m pytest          # 48 tests, all passing at handover
+cd backend && .venv/bin/python -m pytest          # all backend tests passing
 cd frontend && npm run typecheck && npm run lint && npm run build
 ```
 A fresh clone of the repository was set up and tested this way on Linux. **macOS on Apple Silicon has not been tested.** See `README.md` for the Mac steps.
@@ -48,13 +48,13 @@ Details: `docs/ARCHITECTURE.md`. Calculation rules: `docs/FINANCIAL_METHODOLOGY.
 
 ## Gaps and risks
 Full list with severity and evidence: **`docs/KNOWN_ISSUES.md`**. The high-priority items are:
-- K3 FNB PDF statements not supported.
+- K3 FNB PDF support is limited to the verified supplied layouts and has review cases.
 - K4 no migrations; schema changes break existing databases.
 - K5 borrower repayments counted as income until categorised.
-- K6 no reconciliation.
+- K6 reconciliation is format-dependent; generic CSV imports still lack statement-total checks.
 
 ## Not built
-PDF and document import, FNB parsing, OCR, document preview, reconciliation, the investigation workspace, recurring-payment detection, payslip analysis, persistent AI memory, Ollama integration, and any demo mode. Do not claim any of these work until they are built and tested.
+Generic PDF/document import, OCR, document preview, the investigation workspace, recurring-payment detection, payslip analysis, persistent AI memory, Ollama integration, and any demo mode. FNB parsing is built only for the verified layouts and still has review cases. Do not generalise that support without tests.
 
 ## Notes for handling data
 - Never commit anything from `~/FLOWSTATE-Data` or any real statement. Use synthetic fixtures.

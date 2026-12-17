@@ -8,10 +8,23 @@ Last updated 2026-12-17. Release 0.1.0.
 | --- | --- |
 | Static fallback path traversal (K1) | fixed; resolved paths are confined to `frontend/dist`; regression test added |
 | Cross-site mutating requests (K2) | fixed for requests carrying an unrelated `Origin` or `Referer`; regression tests added |
-| Backend tests after fixes | 51 passed |
+| Backend tests after fixes | passing; FNB parser tests added |
 | Frontend typecheck, lint and production build | passed |
 
 The application still has no authentication and remains a local-only application. These fixes do not make it suitable for network exposure.
+
+## FNB PDF import verification (2026-12-17)
+
+The owner supplied 29 unique FNB PDFs spanning July 2025 to December 2026. The files were inspected locally and are not tracked in this repository.
+
+| Check | Result |
+| --- | --- |
+| FNB Fusion account layout | supported; 17 supplied statements parsed |
+| FNB Private Clients/Premier credit-card layouts | supported; 12 supplied statements parsed |
+| Full reconciliation | 16 statements passed; 13 are held as `needs_review` |
+| Real statement files in Git | none |
+
+The review status is intentional. The supplied PDFs include rows whose descriptions are absent from the text layer, memo rows that do not change the running balance, and at least one undated card-facility summary. Those rows are surfaced with warnings or errors rather than silently guessed.
 
 ## Handover verification (2026-12-17)
 
@@ -27,7 +40,7 @@ The application still has no authentication and remains a local-only application
 | Path traversal probe (K1) | reproduced before the fix; now confined to the frontend directory and covered by a regression test |
 | Cross-origin write probe (K2) | reproduced before the fix; now rejected for foreign `Origin`/`Referer` headers and covered by regression tests |
 | macOS / Apple Silicon | **not tested** |
-| Real bank statement data | **none used**. All fixtures are synthetic |
+| Real bank statement data | 29 owner-supplied FNB PDFs inspected locally; none committed. Synthetic fixtures remain the automated test inputs. |
 
 Environment used for the checks: Linux sandbox, Python 3.13.18, Node 22.23.5, npm 10.9.9.
 
@@ -48,7 +61,8 @@ Environment used for the checks: Linux sandbox, Python 3.13.18, Node 22.23.5, np
 - `backend/tests/test_ledger.py`: totals, repayments, monthly series.
 - `backend/tests/test_categorise.py`, `test_dashboard.py`, `test_insights.py`.
 - `backend/tests/test_api_import_flow.py`, `test_api_finance_rules.py`: import workflow, liability sign, transfers, borrower statements.
-- **No frontend automated tests** (K18). No tests cover K1 or K2 yet.
+- `backend/tests/test_fnb_pdf.py`: synthetic positioned-text checks for the supported FNB layouts and reconciliation rules.
+- **No frontend automated tests** (K18).
 
 ## Defects fixed during development (release 0.1.0)
 - Money parser stripped the `R` from `CR`/`DR`, which would have flipped signs. Fixed; covered by tests.
@@ -58,12 +72,12 @@ Environment used for the checks: Linux sandbox, Python 3.13.18, Node 22.23.5, np
 - Incoming borrower repayments would count as income silently. Not auto-fixed; the dashboard flags uncategorised incoming payments (K5).
 
 ## Open defects
-See `docs/KNOWN_ISSUES.md` (K1 to K22). Critical: K1, K2.
+See `docs/KNOWN_ISSUES.md` (K3 to K22). K1 and K2 are resolved; the app remains local-only.
 
 ## Not implemented from the brief
-- FNB PDF statement import (K3). Not implemented; no verified sample exists in the project.
+- Generic bank-PDF parsing. FNB support is limited to the verified Fusion and credit-card layouts; unresolved rows still require review.
 - PDF and document uploads, receipt and payslip handling, document preview, OCR.
-- Reconciliation (K6), investigation workspace, recurring-payment detection, interest calculation from balances (K12).
+- Generic CSV reconciliation (K6), investigation workspace, recurring-payment detection, interest calculation from balances (K12).
 - Persistent AI memory, Ollama integration, deterministic financial tool layer for a model.
 - Demo mode. Alembic migrations (K4). Account and transaction deletion (K10).
 

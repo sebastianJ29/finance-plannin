@@ -4,11 +4,12 @@ A local-first personal finance application. It runs on your own Mac, stores your
 
 **Release 0.1.0. Not yet safe for real financial data.** Security hardening is still incomplete. Read [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md) before using FLOWSTATE with real records.
 
-## Important: what is not implemented
+## Current import scope
 
-- **FNB PDF statement import is NOT implemented.** The application cannot read PDF bank statements at all. No FNB format has been verified against a real statement.
-- Only CSV statement import exists, and it uses generic column detection. It has not been verified against any bank's real export.
-- Document uploads, payslip analysis, reconciliation, the investigation workspace, persistent AI memory and local AI integration are not implemented.
+- FNB PDF import supports the verified Fusion account and Private Clients/Premier credit-card layouts supplied for this project. Every PDF preview includes a reconciliation result; rows with balance errors are blocked and text-layer warnings are highlighted for review.
+- Other bank PDFs are not supported. Some FNB PDFs may still require review when the PDF text layer omits a description, contains a memo row, or presents a summary without a transaction date.
+- CSV statement import remains available with generic column detection. It has not been verified against any bank's real export.
+- Document uploads, payslip analysis, generic CSV reconciliation, the investigation workspace, persistent AI memory and local AI integration are not implemented.
 
 Full list: [PROGRESS.md](PROGRESS.md) and [ROADMAP.md](ROADMAP.md).
 
@@ -149,7 +150,7 @@ cd ~/FLOWSTATE/frontend && npm run typecheck && npm run lint && npm run build
 
 | Environment | Result |
 | --- | --- |
-| Linux sandbox, Python 3.13.18, Node 22.23.5, from a fresh clone of the repository | `setup.sh` completed; 48 backend tests passed; typecheck, lint and build passed; `start.sh` served the API and interface |
+| Linux sandbox, Python 3.13.18, Node 22.23.5, from a fresh clone of the repository | `setup.sh` completed; backend tests passed; typecheck, lint and build passed; `start.sh` served the API and interface |
 | **macOS on Apple Silicon (M1)** | **Not yet tested.** The steps above are written for macOS but have not been run on a Mac. |
 
 ## Privacy and security

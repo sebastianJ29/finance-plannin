@@ -5,6 +5,8 @@ All notable changes are recorded here. Dates are in ISO format.
 ## Unreleased · handover documentation
 
 ### Changed
+- Added a layout-specific FNB PDF importer for the supplied Fusion and Private Clients/Premier credit-card statements. Previews expose opening/closing reconciliation, warnings and row-level errors; unresolved rows are not silently imported.
+- Added `pdfplumber` as the FNB PDF extraction dependency. Real statement PDFs remain outside the repository.
 - Fixed the static fallback path traversal defect (K1) by confining resolved files to the built frontend directory; added regression coverage.
 - Rejected mutating requests with unrelated browser origins or referers (K2); added regression coverage.
 - README rewritten with exact macOS (Apple Silicon) install and startup steps. Marked as not yet tested on a Mac.
@@ -14,7 +16,7 @@ All notable changes are recorded here. Dates are in ISO format.
 ### Status notes
 - K1: path traversal in the static file fallback (critical).
 - K2: no protection against cross-site requests (critical).
-- K3 remains open: FNB PDF statement support is not implemented.
+- K3 remains open in reduced form: FNB PDF support is limited to verified layouts and some supplied statements need review.
 
 ## 0.1.0 · 2026-12-17
 
@@ -32,4 +34,4 @@ All notable changes are recorded here. Dates are in ISO format.
 - Backend test suite of 48 tests on synthetic fixtures.
 
 ### Known limitations
-- No PDF, receipt or document import. No FNB parser. No reconciliation. No investigation workspace. No Alembic migrations.
+- No generic PDF, receipt or document import. No OCR, investigation workspace or Alembic migrations. FNB reconciliation is limited to supported PDF layouts.

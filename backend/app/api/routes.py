@@ -216,7 +216,7 @@ def build_router(get_db) -> APIRouter:
             preview = create_preview(db, settings, account, file.filename or "statement.csv", content)
         except ImportRejected as exc:
             raise HTTPException(422, str(exc)) from exc
-        return _preview_out(preview.batch, preview.rows)
+        return _preview_out(preview.batch, preview.rows, preview.reconciliation)
 
     @router.get("/imports")
     def list_imports(db: Session = Depends(get_db)):
@@ -364,6 +364,7 @@ def _batch_out(batch: ImportBatch) -> dict:
         "id": batch.id,
         "account_id": batch.account_id,
         "filename": batch.filename,
+        "source_format": batch.source_format,
         "status": batch.status,
         "row_count": batch.row_count,
         "imported_count": batch.imported_count,
@@ -372,7 +373,7 @@ def _batch_out(batch: ImportBatch) -> dict:
     }
 
 
-def _preview_out(batch: ImportBatch, rows) -> dict:
+def _preview_out(batch: ImportBatch, rows, reconciliation: dict | None = None) -> dict:
     return {
         **_batch_out(batch),
         "rows": [
@@ -383,8 +384,10 @@ def _preview_out(batch: ImportBatch, rows) -> dict:
                 "amount_cents": r.amount_cents,
                 "duplicate": r.duplicate,
                 "error": r.error,
+                "warning": r.warning,
             }
             for r in rows
         ],
+        "reconciliation": reconciliation,
     }
 
