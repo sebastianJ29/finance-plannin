@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-a: #f4f8ff;
+  --bg-b: #e6f0ff;
+  --glass: rgba(255, 255, 255, 0.62);
+  --glass-strong: rgba(255, 255, 255, 0.82);
+  --line: rgba(37, 99, 255, 0.10);
+  --text: #0b1b3a;
+  --muted: #5b6b8c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-a: #0a1222;
+    --bg-b: #0d1b33;
+    --glass: rgba(24, 36, 64, 0.62);
+    --glass-strong: rgba(30, 45, 78, 0.85);
+    --line: rgba(120, 160, 255, 0.14);
+    --text: #eaf1ff;
+    --muted: #93a4c6;
+  }
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background:
+    radial-gradient(1200px 700px at 10% -10%, rgba(34, 199, 240, 0.22), transparent 60%),
+    radial-gradient(900px 600px at 100% 0%, rgba(124, 92, 255, 0.18), transparent 55%),
+    radial-gradient(900px 700px at 60% 110%, rgba(22, 199, 132, 0.12), transparent 60%),
+    linear-gradient(180deg, var(--bg-a), var(--bg-b));
+  background-attachment: fixed;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.glass {
+  background: var(--glass);
+  backdrop-filter: blur(28px) saturate(160%);
+  -webkit-backdrop-filter: blur(28px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.6) inset, 0 12px 40px -18px rgba(37, 99, 255, 0.25);
+}
+
+@media (prefers-color-scheme: dark) {
+  .glass {
+    border-color: rgba(120, 160, 255, 0.12);
+    box-shadow: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 16px 50px -20px rgba(0, 0, 0, 0.6);
+  }
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+input,
+select,
+textarea {
+  color: var(--text);
+}
+
+::selection {
+  background: rgba(37, 99, 255, 0.25);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.glass-strong {
+  background: var(--glass-strong);
+  backdrop-filter: blur(32px) saturate(170%);
+  -webkit-backdrop-filter: blur(32px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+}
